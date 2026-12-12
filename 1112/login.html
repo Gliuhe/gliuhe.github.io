@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#faf9f6" />
+    <title>秘密小站 · 登录</title>
+    <style>
+      :root {
+        --paper: #faf9f6;
+        --surface: #ffffff;
+        --ink: #1c1a17;
+        --ink-soft: #4a453f;
+        --mute: #8a857d;
+        --line: #e9e4dc;
+        --accent: #a5663b;
+        --danger: #b0543e;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        min-height: 100dvh;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+        display: flex; align-items: center; justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        width: 100%; max-width: 360px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 28px 24px 24px;
+        box-shadow: 0 6px 20px rgba(28, 26, 23, 0.06);
+        animation: fade-in 0.3s ease both;
+      }
+      @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      h1 { margin: 0 0 4px; font-family: Georgia, "Songti SC", "SimSun", serif; font-size: 22px; font-weight: 600; letter-spacing: 0.02em; }
+      .sub { margin: 0 0 20px; font-size: 12px; color: var(--mute); line-height: 1.6; }
+      label { display: block; font-size: 12px; color: var(--ink-soft); margin: 14px 0 6px; }
+      input {
+        width: 100%; padding: 11px 12px; font-size: 15px;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: #fff; color: var(--ink); outline: none;
+      }
+      input:focus { border-color: var(--accent); }
+      button {
+        width: 100%; margin-top: 22px; padding: 12px; font-size: 15px; font-weight: 500;
+        color: #fff; background: var(--ink); border: none; border-radius: 10px; cursor: pointer;
+        transition: opacity 0.2s;
+      }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .error { margin-top: 12px; font-size: 12px; color: var(--danger); min-height: 16px; line-height: 1.5; }
+      .hidden { display: none; }
+      .back { margin-top: 14px; text-align: center; font-size: 12px; }
+      .back a { color: var(--mute); text-decoration: none; }
+      .back a:hover { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>秘密小站</h1>
+      <p class="sub">两个人的秘密小站</p>
+
+      <!-- 第 1 步：SVIP 门票兑换码（只需输入前缀，域名自动补全） -->
+      <form id="codeForm">
+        <label for="code">SVIP 门票兑换码（只填前面的编号即可）</label>
+        <input id="code" type="text" autocomplete="off" placeholder="例如 11" />
+        <button type="submit" id="codeBtn">下一步</button>
+      </form>
+
+      <!-- 第 2 步：首次使用，设置昵称与密码 -->
+      <form id="setupForm" class="hidden">
+        <p class="sub" id="setupMsg"></p>
+        <label for="nickname">昵称</label>
+        <input id="nickname" type="text" maxlength="12" placeholder="最多 12 个字" />
+        <label for="newPassword">设置密码</label>
+        <input id="newPassword" type="password" autocomplete="new-password" placeholder="至少 6 位" />
+        <label for="confirmPassword">确认密码</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="再输入一次" />
+        <button type="submit" id="setupBtn">设置并进入</button>
+        <p class="back"><a href="#" id="backToCode">← 返回重新输入兑换码</a></p>
+      </form>
+
+      <!-- 第 3 步：密码登录 -->
+      <form id="loginForm" class="hidden">
+        <p class="sub" id="loginMsg"></p>
+        <label for="password">密码</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" />
+        <button type="submit" id="loginBtn">登 录</button>
+        <p class="back"><a href="#" id="backToCode2">← 返回重新输入兑换码</a></p>
+      </form>
+
+      <div class="error" id="error"></div>
+    </div>
+
+    <script>
+      /* =====================================================
+       * 登录流程：SVIP 门票兑换码
+       * 1. 兑换码 = Supabase users 表的 username，由站长在后台预先创建
+       *    （先在 SQL Editor 执行站长提供的「创建兑换码」SQL，把两张门票码写进 users 表）
+       * 2. 使用者输入兑换码 → 系统校验是否已注册：
+       *    - 未注册：提示无效
+       *    - 已注册但未设置密码：进入「设置昵称 + 密码」
+       *    - 已设置密码：进入「密码登录」
+       * 3. 昵称与密码存入 users 表，密码为 SHA-256 + 随机盐。
+       * ===================================================== */
+
+      /* Supabase 配置（与项目 .env.local 一致；publishable key 可公开） */
+      const SUPABASE_URL = 'https://aaqrkquqcxnyogetjscj.supabase.co'
+      const SUPABASE_KEY = 'sb_publishable_hAHEqpE5xzB8-BGj0a_YrA_nAMXyAJe'
+
+      /* 站长预置默认密码时使用的固定盐：命中即代表仍在用默认密码，需首登重设 */
+      const PRESET_SALT = 'svip-salt-v1'
+
+      /* 兑换码域名：用户只输前缀，这里统一补全（与 src/services/auth.ts 保持一致） */
+      const CODE_DOMAIN = '@example.com'
+
+      /* ============ 通用 ============ */
+      const $ = (id) => document.getElementById(id)
+      const codeForm = $('codeForm')
+      const setupForm = $('setupForm')
+      const loginForm = $('loginForm')
+      const codeInput = $('code')
+      const nicknameInput = $('nickname')
+      const newPasswordInput = $('newPassword')
+      const confirmPasswordInput = $('confirmPassword')
+      const passwordInput = $('password')
+      const errorEl = $('error')
+      let pendingUsername = '' // 校验通过的兑换码（= username）
+      let pendingNickname = '' // 预置昵称（若站长已填写）
+
+      async function sha256(text) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
+      }
+      function randomSalt() {
+        const bytes = new Uint8Array(16)
+        crypto.getRandomValues(bytes)
+        return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('')
+      }
+      function showError(msg) { errorEl.textContent = msg }
+      function clearError() { errorEl.textContent = '' }
+
+      /* 兑换码补全：只填前缀时自动加域名；已带 @ 的原样保留（兼容直接粘贴完整邮箱） */
+      function normalizeCode(input) {
+        const code = (input || '').trim()
+        if (!code) return ''
+        return code.indexOf('@') >= 0 ? code : code + CODE_DOMAIN
+      }
+      /* 兑换码展示：去掉域名，只显示前缀 */
+      function displayCode(username) {
+        const name = username || ''
+        return name.endsWith(CODE_DOMAIN) ? name.slice(0, -CODE_DOMAIN.length) : name
+      }
+
+      async function api(path, options = {}) {
+        const res = await fetch(SUPABASE_URL + '/rest/v1' + path, {
+          method: options.method || 'GET',
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: 'Bearer ' + SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            Prefer: options.prefer || 'return=representation',
+          },
+          body: options.body ? JSON.stringify(options.body) : undefined,
+        })
+        if (!res.ok) {
+          let detail = '服务请求失败（' + res.status + '）'
+          try {
+            const json = await res.json()
+            if (json && json.message) detail = json.message
+          } catch { /* 忽略 */ }
+          throw new Error(detail)
+        }
+        // 增删改可能返回空 body（如 201/204），统一解析为空对象
+        const text = await res.text()
+        return text ? JSON.parse(text) : null
+      }
+
+      function loginSuccess(username, nickname, mustChangePassword) {
+        localStorage.setItem('my-site.session', JSON.stringify({
+          username,
+          nickname,
+          loginAt: Date.now(),
+          mustChangePassword: !!mustChangePassword,
+        }))
+        window.location.replace('index.html#/')
+      }
+
+      function showStep(step) {
+        codeForm.classList.toggle('hidden', step !== 'code')
+        setupForm.classList.toggle('hidden', step !== 'setup')
+        loginForm.classList.toggle('hidden', step !== 'login')
+        clearError()
+      }
+
+      $('backToCode').addEventListener('click', (e) => { e.preventDefault(); showStep('code'); codeInput.focus() })
+      $('backToCode2').addEventListener('click', (e) => { e.preventDefault(); showStep('code'); codeInput.focus() })
+
+      /* 粘贴完整邮箱时收敛为前缀：只有「@ 后面正好是本站域名」才裁掉，避免影响正常输入 */
+      codeInput.addEventListener('input', () => {
+        const raw = codeInput.value
+        const at = raw.indexOf('@')
+        if (at > 0 && raw.slice(at).toLowerCase() === CODE_DOMAIN) {
+          codeInput.value = raw.slice(0, at)
+        }
+      })
+
+      /* ============ 第 1 步：校验兑换码 ============ */
+      codeForm.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        clearError()
+        const code = normalizeCode(codeInput.value)
+        if (!code) return showError('请输入兑换码')
+        try {
+          const rows = await api('/users?username=eq.' + encodeURIComponent(code) + '&select=username,nickname,salt,password_hash')
+          if (!rows || rows.length === 0) return showError('兑换码无效，请检查是否存在 ' + displayCode(code) + ' 这张门票')
+          const row = rows[0]
+          pendingUsername = row.username
+          pendingNickname = row.nickname || ''
+          if (!row.password_hash) {
+            // 已注册但未设置密码：进入首次设置
+            $('setupMsg').textContent = '兑换码有效。首次使用，请设置你的昵称与密码。'
+            nicknameInput.value = pendingNickname
+            newPasswordInput.value = ''
+            confirmPasswordInput.value = ''
+            showStep('setup')
+            nicknameInput.focus()
+          } else {
+            // 已设置密码：进入密码登录
+            $('loginMsg').textContent = '欢迎回来，' + (pendingNickname || displayCode(pendingUsername))
+            passwordInput.value = ''
+            showStep('login')
+            passwordInput.focus()
+          }
+        } catch (err) {
+          showError(err instanceof Error ? err.message : '校验失败，请重试')
+        }
+      })
+
+      /* ============ 第 2 步：设置昵称与密码 ============ */
+      setupForm.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        clearError()
+        const nickname = nicknameInput.value.trim()
+        const password = newPasswordInput.value
+        const confirm = confirmPasswordInput.value
+        if (!pendingUsername) return showError('会话已失效，请返回重新输入兑换码')
+        if (!nickname) return showError('请设置昵称')
+        if (password.length < 6) return showError('密码至少 6 位')
+        if (password !== confirm) return showError('两次输入的密码不一致')
+
+        const salt = randomSalt()
+        const password_hash = await sha256(salt + password)
+        try {
+          await api('/users?username=eq.' + encodeURIComponent(pendingUsername), {
+            method: 'PATCH',
+            body: { nickname, salt, password_hash, must_change_password: false },
+            prefer: 'return=minimal',
+          })
+          loginSuccess(pendingUsername, nickname, false)
+        } catch (err) {
+          showError('设置失败：' + (err instanceof Error ? err.message : '网络错误') + '。若该兑换码已被设置密码，请返回登录。')
+        }
+      })
+
+      /* ============ 第 3 步：密码登录 ============ */
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        clearError()
+        const password = passwordInput.value
+        if (!pendingUsername) return showError('会话已失效，请返回重新输入兑换码')
+        if (!password) return showError('请输入密码')
+        try {
+          const rows = await api('/users?username=eq.' + encodeURIComponent(pendingUsername) + '&select=nickname,salt,password_hash,must_change_password')
+          if (!rows || rows.length === 0) return showError('兑换码无效，请返回重新输入')
+          const row = rows[0]
+          const hash = await sha256(row.salt + password)
+          if (hash !== row.password_hash) return showError('密码错误')
+          // 仍在使用站长预置的默认密码（两人互相知道）→ 进入后强制重设
+          const mustChange =
+            typeof row.must_change_password === 'boolean'
+              ? row.must_change_password
+              : row.salt === PRESET_SALT
+          loginSuccess(pendingUsername, row.nickname || '', mustChange)
+        } catch (err) {
+          showError(err instanceof Error ? err.message : '登录失败，请重试')
+        }
+      })
+    </script>
+  </body>
+</html>
