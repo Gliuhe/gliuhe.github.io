@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
+    <meta name="app-version" content="mxlhlz71" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#faf9f6" />
@@ -106,6 +107,30 @@
        *    - 已设置密码：进入「密码登录」
        * 3. 昵称与密码存入 users 表，密码为 SHA-256 + 随机盐。
        * ===================================================== */
+
+      /* =====================================================
+       * 版本探测：绕开 WebView 的 index.html 缓存
+       * 登录页是独立 HTML，同样会被长期缓存，导致更新后 App 里还是旧版。
+       * 这里带时间戳请求 version.json（不吃缓存），发现版本不同就重载。
+       * ===================================================== */
+      const RELOADED_KEY = 'my-site.reloaded-version'
+      ;(async () => {
+        try {
+          const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+          if (!res.ok) return
+          const latest = (await res.json()).version
+          if (!latest) return
+          const current = document.querySelector('meta[name="app-version"]')?.content
+          if (!current || current === latest) return
+          if (localStorage.getItem(RELOADED_KEY) === latest) return
+          localStorage.setItem(RELOADED_KEY, latest)
+          const url = new URL(location.href)
+          url.searchParams.set('v', latest)
+          location.replace(url.toString())
+        } catch {
+          /* 断网等情况静默忽略，不影响正常登录 */
+        }
+      })()
 
       /* Supabase 配置（与项目 .env.local 一致；publishable key 可公开） */
       const SUPABASE_URL = 'https://aaqrkquqcxnyogetjscj.supabase.co'
