@@ -1,315 +1,96 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liuhe - 个人主页</title>
-    <style>
-                /* 重置样式和基础设置 */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-        }
-        
-        /* 导航栏样式 */
-        .header {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
-            position: fixed;
-            top: 0;
-            width: 100%;
-            z-index: 1000;
-        }
-        
-        .nav {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            height: 70px;
-        }
-        
-        .nav-brand h1 {
-            color: #667eea;
-            font-size: 1.8rem;
-            font-weight: 700;
-        }
-        
-        .nav-menu {
-            display: flex;
-            list-style: none;
-            gap: 2rem;
-        }
-        
-        .nav-link {
-            text-decoration: none;
-            color: #666;
-            font-weight: 500;
-            padding: 0.5rem 1rem;
-            border-radius: 25px;
-            transition: all 0.3s ease;
-        }
-        
-        .nav-link:hover,
-        .nav-link.active {
-            background: #667eea;
-            color: white;
-            transform: translateY(-2px);
-        }
-        
-        /* 主内容区 */
-        .main {
-            margin-top: 70px;
-            padding: 2rem 1rem;
-        }
-        
-        /* 英雄区域 */
-        .hero {
-            text-align: center;
-            padding: 4rem 0;
-            color: white;
-        }
-        
-        .hero-title {
-            font-size: 3.5rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-        }
-        
-        .hero-subtitle {
-            font-size: 1.8rem;
-            font-weight: 300;
-            margin-bottom: 1rem;
-            opacity: 0.9;
-        }
-        
-        .hero-description {
-            font-size: 1.2rem;
-            opacity: 0.8;
-        }
-        
-        /* 功能区域 */
-        .features {
-            max-width: 1200px;
-            margin: 4rem auto;
-            padding: 0 1rem;
-        }
-        
-        .section-title {
-            text-align: center;
-            font-size: 2.5rem;
-            color: white;
-            margin-bottom: 3rem;
-            font-weight: 600;
-        }
-        
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            margin-top: 2rem;
-        }
-        
-        .feature-card {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 2rem;
-            border-radius: 20px;
-            text-decoration: none;
-            color: #333;
-            text-align: center;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-            background: white;
-        }
-        
-        .feature-icon {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-        }
-        
-        .feature-card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 1rem;
-            color: #667eea;
-        }
-        
-        .feature-card p {
-            color: #666;
-            line-height: 1.6;
-        }
-        
-        /* 通知区域 */
-        .notice {
-            max-width: 1200px;
-            margin: 4rem auto;
-            padding: 0 1rem;
-        }
-        
-        .notice-content {
-            background: rgba(255, 255, 255, 0.9);
-            padding: 2rem;
-            border-radius: 15px;
-            text-align: center;
-            border-left: 4px solid #667eea;
-        }
-        
-        .notice-content p {
-            color: #666;
-            font-size: 1.1rem;
-        }
-        
-        /* 底部链接 */
-        .footer-links {
-            text-align: center;
-            margin-top: 4rem;
-            padding: 2rem 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .suggestion-link {
-            display: inline-block;
-            background: #f5b041;
-            color: white;
-            padding: 1rem 2rem;
-            border-radius: 25px;
-            text-decoration: none;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            transition: all 0.3s ease;
-        }
-        
-        .suggestion-link:hover {
-            background: #e67e22;
-            transform: translateY(-2px);
-        }
-        
-        .footer-info {
-            color: rgba(255, 255, 255, 0.8);
-            font-size: 0.9rem;
-        }
-        
-        /* 响应式设计 */
-        @media (max-width: 768px) {
-            .nav {
-                flex-direction: column;
-                height: auto;
-                padding: 1rem;
-            }
-            
-            .nav-menu {
-                margin-top: 1rem;
-                gap: 1rem;
-            }
-            
-            .hero-title {
-                font-size: 2.5rem;
-            }
-            
-            .hero-subtitle {
-                font-size: 1.5rem;
-            }
-            
-            .feature-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .main {
-                margin-top: 120px;
-            }
-        }
-        
-        @media (max-width: 480px) {
-            .hero-title {
-                font-size: 2rem;
-            }
-            
-            .section-title {
-                font-size: 2rem;
-            }
-            
-            .feature-card {
-                padding: 1.5rem;
-            }
-        }
+<html data-page-node-id="KC4dlYoJqaLAGS9N4pKq7t" lang="zh-CN"><head data-page-node-id="HaLTApZtgXy8PFDc7cTYPJ">
+    <meta data-page-node-id="v8MSyml2MA6tIDfAYFaHjG" charset="UTF-8">
+    <meta data-page-node-id="TWciaXEHOFKDQ1BuEGBbFm" name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta data-page-node-id="oyGJXrtitYBVQNziFsoAKJ" name="theme-color" content="#faf7f2">
+    <meta data-page-node-id="5n9dNlHBNGh2LS6DBFQKbE" name="description" content="Lyhe 的个人主页——欢迎来到我的个人空间。">
+    <title data-page-node-id="VRH9JEdJlClELBVECrBWgo" data-pnid-children="SeXUEhbERyzZcYLOL09SuD">Lyhe - 个人主页</title>
+    <link data-page-node-id="2zDp3Us5pOI7aJwOnoDycr" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%23faf7f2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23b0603a'/%3E%3C/svg%3E">
+    <link data-page-node-id="ElHeUE3rmGILRKajsytc9V" rel="stylesheet" href="main.css">
+    <script data-page-node-id="ItA5zmiz1ejMSnMsQu2Hs0" type="text/javascript" src="main.js"></script>
+  </head>
+  <body data-page-node-id="Xn4GEklBxsqGY3P8fUqtgo">
+    <!-- 背景：暖色光斑 -->
+    <div data-page-node-id="hSL3IH9P6qoB1JED86iwTM" class="bg" aria-hidden="true">
+      <span data-page-node-id="OndgTPmLLERBBhMETuOkSC" class="bg__blob bg__blob--a"></span>
+      <span data-page-node-id="fho1DAxMjjJsEH6XdNW1js" class="bg__blob bg__blob--b"></span>
+    </div>
 
-
-    </style>
-    <script type="text/javascript" src="main.js"></script>
-</head>
-<body>
-    <!-- 导航栏 -->
-    <header class="header">
-        <nav class="nav">
-            <div class="nav-brand">
-                <h1>Liuhe</h1>
-            </div>
-            <ul class="nav-menu">
-                <li><a href="#" class="nav-link active">首页</a></li>
-                <li><a href="https://gliuhe.github.io/Activities" class="nav-link">文件查询</a></li>
-                <li><a href="https://gliuhe.github.io/about" class="nav-link">关于</a></li>
-            </ul>
-        </nav>
+    <!-- 顶栏 -->
+    <header data-page-node-id="ZW51pTeRtWDADMzcjDYALf" class="bar">
+      <a data-page-node-id="OudP1WQfMAPUlyETJzJthm" class="bar__brand" href="https://gliuhe.github.io" aria-label="回到首页">gliuhe</a>
+      <nav data-page-node-id="WusRRivOfP7BOW2PjomAT8" class="bar__nav" aria-label="主导航">
+        <a data-page-node-id="sq3iKGXi5wBX49XGwd2C1f" class="is-current" href="https://gliuhe.github.io" aria-current="page">首页</a>
+        <a data-page-node-id="9f8CtnxAmqfinNre64rrSo" href="./1112/download">1112</a>
+        <a data-page-node-id="xou6RMVu7rNJ52ZrrL02K8" href="https://gliuhe.github.io/about">关于</a>
+      </nav>
     </header>
 
-    <!-- 主内容区 -->
-    <main class="main">
-        <!-- 欢迎区域 -->
-        <section class="hero">
-            <div class="hero-content">
-                <h2 class="hero-title">你好！</h2>
-                <h3 class="hero-subtitle">Welcome to Liuhe</h3>
-                <p class="hero-description">欢迎</p>
-            </div>
-        </section>
+    <main data-page-node-id="OzcMXgvuySC6s96DA1j8fh" class="page">
+      <!-- 问候 -->
+      <section data-page-node-id="kUfe8fB5ArMN64TnlB0CPC" class="intro" aria-labelledby="greet">
+        <p data-page-node-id="bF8C7rk5tbATNcKDgWJaM7" class="intro__eyebrow">Welcome to Lyhe</p>
+        <h1 data-page-node-id="XHYiDcLdNRQAeNrEx4Sd36" class="intro__name" id="greet">
+          <span data-page-node-id="kubycIPp2wmv3NCdYbZ7pz" class="intro__name-inner">你好！</span>
+        </h1>
+        <svg data-page-node-id="BzARcxKoPtBoQI821KHCo6" class="intro__stroke" viewBox="0 0 320 18" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <path data-page-node-id="BS0FjhKkPUNmisN29X85QF" d="M4 11 C 70 4, 132 16, 188 9 S 286 5, 316 10" pathLength="1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+        </svg>
+        <p data-page-node-id="dUy80l6QYjzzrWc7IXsKiq" class="intro__tagline">这里是 gliuhe</p>
+      </section>
 
-        <!-- 功能区域 -->
-        <section class="features">
-            <h2 class="section-title">常用功能</h2>
-            <div class="feature-grid">
-                <a href="https://gliuhe.github.io/Activities" class="feature-card">
-                    <div class="feature-icon">📁</div>
-                    <h3>文件查找</h3>
-                    <p>快速查找和管理文件</p>
-                </a>
-                <a href="https://gliuhe.github.io/about" class="feature-card">
-                    <div class="feature-icon">👤</div>
-                    <h3>关于</h3>
-                    <p>了解更多关于信息</p>
-                </a>
-            </div>
-        </section>
+      <!-- 常用功能 -->
+      <section data-page-node-id="EDUcoYAaRdrHL2W6E8Wy1S" class="features" aria-labelledby="features-title">
+        <p data-page-node-id="YqOxWqvzTHAyOByiVqFCF1" class="features__kicker">Explore</p>
+        <h2 data-page-node-id="gJ5grWJKpUX3FWk7KFiEhP" class="features__title" id="features-title">探索</h2>
 
-        <!-- 通知区域 -->
-        <section class="notice">
-            <div class="notice-content">
-                <p>本站不会收集您的信息。</p>
-            </div>
-        </section>
+        <div data-page-node-id="9PBFBfL80dG6GEMAQ8n5N9" class="feature-grid">
+          <a data-page-node-id="WADRPi8vZszCrLS5TE8OZ8" href="./1112/download" class="feature-card">
+            <span data-page-node-id="Sh4qyh8XHwbnQCOlguUhjo" class="feature-card__icon" aria-hidden="true">
+              <svg data-page-node-id="9wEZBzka2SjPwrHanpTRuW" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path data-page-node-id="JU93qawcd9Ph9rB0xnICCA" d="M3.5 7.5a2 2 0 0 1 2-2h3.2l1.8 2h7.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-12.5a2 2 0 0 1-2-2z"></path>
+                <path data-page-node-id="HdaP70jCGpbsyNT9F4EHgo" d="M3.5 10.5h17"></path>
+              </svg>
+            </span>
+            <span data-page-node-id="MF9k0BNWbBd6DP2Fplazle" class="feature-card__text">
+              <span data-page-node-id="mDFAgxnU4idVRLhkVhBWvM" class="feature-card__title">下载 1112
+</span>
+              <span data-page-node-id="p0lTdEABJ4xJpNtys1EhVv" class="feature-card__desc">1112 将于2027年1月1日开放下载。</span>
+            </span>
+            <span data-page-node-id="gEqI18jUa9JDYWVD9EXi1e" class="feature-card__arrow" aria-hidden="true">↗</span>
+          </a>
 
-        <!-- 底部区域 -->
-        <section class="footer-links">
-            <a href="https://v.wjx.cn/vm/t2U4KRF.aspx# " class="suggestion-link">填写网站建议单？</a>
-            <p class="footer-info">网页创建时间：2024.4；网页修正时间：2025.11</p>
-        </section>
+          <a data-page-node-id="WpRqtZLekMpxouBDlvlnv4" href="./about" class="feature-card">
+            <span data-page-node-id="ZRETgB73S8GZFDHASfNsYQ" class="feature-card__icon" aria-hidden="true">
+              <svg data-page-node-id="NoFLDGp8OQrn1ALo1nwlzp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle data-page-node-id="E0x04uNpV6OzLYtaLFDjrV" cx="12" cy="8.5" r="3.5"></circle>
+                <path data-page-node-id="JkPFELBKKnZ5pWqBDCpjwg" d="M5 19.5c.8-3.4 3.4-5.2 7-5.2s6.2 1.8 7 5.2"></path>
+              </svg>
+            </span>
+            <span data-page-node-id="WDDbAa3Wpp1Vk0taQPdNZh" class="feature-card__text">
+              <span data-page-node-id="XM4LYrG3EHsGQvWigwVe2j" class="feature-card__title">关于</span>
+              <span data-page-node-id="T5wVzXcWwsqqMUysNeoRLb" class="feature-card__desc">了解 Lyhe 及 gliuhe 的发展史</span>
+            </span>
+            <span data-page-node-id="PkFr14YzR71ODWzJoZC73M" class="feature-card__arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 提示 -->
+      <section data-page-node-id="fA4jxyH84vQ4hqfiLPlxH9" class="notice" aria-label="提示">
+        <p data-page-node-id="AX3l68jNk0Ctk8ryl2lkYG" class="notice__label">Notice</p>
+        <p data-page-node-id="H0ByICpH9sZOJ9uh5VyoH2" class="notice__text">gliuhe 的更新频率并不统一，且加载易出现卡顿。</p>
+      </section>
     </main>
-</body>
-</html>
+
+    <!-- 页脚 -->
+    <footer data-page-node-id="0fvVioLSaxWEczvPgRerud" class="foot">
+      <a data-page-node-id="7oHOh72E2HpMOSeqwup51I" class="foot__link" href="https://www.wjx.cn/vm/QRSvzWM.aspx#">
+        <span data-page-node-id="3hUUJ7UjSIODpm0JAb6ycs">填写网站建议单？</span>
+        <span data-page-node-id="o6is2uDlQBDdCDZIZd5X51" class="foot__arrow" aria-hidden="true">↗</span>
+      </a>
+      <p data-page-node-id="7dXwFriuB8Bs9MFTrqh2iC" class="foot__meta">网页创建时间：2024.4；网页修正时间：2026.12</p>
+    </footer>
+  
+
+</body></html>
