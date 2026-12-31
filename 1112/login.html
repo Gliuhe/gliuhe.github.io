@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta name="app-version" content="mybiyfz6" />
+    <meta name="app-version" content="mybk1q89" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#faf9f6" />
@@ -204,13 +204,73 @@
         return text ? JSON.parse(text) : null
       }
 
-      function loginSuccess(username, nickname, mustChangePassword) {
+      /* ============ 已登录设备：本机设备 id 与名称（与主应用 utils/device.ts 保持一致） ============ */
+      const DEVICE_ID_KEY = 'my-site.device-id'
+
+      function getOrCreateDeviceId() {
+        try {
+          let id = localStorage.getItem(DEVICE_ID_KEY)
+          if (!id) {
+            id =
+              typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : randomSalt()
+            localStorage.setItem(DEVICE_ID_KEY, id)
+          }
+          return id
+        } catch (e) {
+          return randomSalt()
+        }
+      }
+
+      function describeDevice(ua) {
+        const u = ua || ''
+        let platform = '未知设备'
+        if (/iPhone/i.test(u)) platform = 'iPhone'
+        else if (/iPad/i.test(u)) platform = 'iPad'
+        else if (/Android/i.test(u)) platform = 'Android'
+        else if (/Windows/i.test(u)) platform = 'Windows'
+        else if (/Macintosh|Mac OS X/i.test(u)) platform = 'macOS'
+        else if (/Linux/i.test(u)) platform = 'Linux'
+        let browser = ''
+        if (/Android/i.test(u) && /;\s*wv\)/i.test(u)) browser = '应用内'
+        else if (/MicroMessenger/i.test(u)) browser = '微信'
+        else if (/Edg\//i.test(u) || /EdgA\//i.test(u) || /EdgiOS\//i.test(u)) browser = 'Edge'
+        else if (/CriOS\//i.test(u)) browser = 'Chrome'
+        else if (/FxiOS\//i.test(u)) browser = 'Firefox'
+        else if (/Chrome\//i.test(u) || /Chromium\//i.test(u)) browser = 'Chrome'
+        else if (/Firefox\//i.test(u)) browser = 'Firefox'
+        else if (/Safari\//i.test(u)) browser = 'Safari'
+        return browser ? platform + ' · ' + browser : platform
+      }
+
+      /* 登录成功时把这台设备登记到 login_devices（失败不阻拦登录，例如表还没建） */
+      async function registerLoginDevice(username) {
+        try {
+          await api('/login_devices?on_conflict=username,device_id', {
+            method: 'POST',
+            body: {
+              username: username,
+              device_id: getOrCreateDeviceId(),
+              device_name: describeDevice(navigator.userAgent || ''),
+              user_agent: (navigator.userAgent || '').slice(0, 300),
+              last_seen_at: new Date().toISOString(),
+            },
+            prefer: 'resolution=merge-duplicates,return=minimal',
+          })
+        } catch (e) {
+          /* 静默忽略 */
+        }
+      }
+
+      async function loginSuccess(username, nickname, mustChangePassword) {
         localStorage.setItem('my-site.session', JSON.stringify({
           username,
           nickname,
           loginAt: Date.now(),
           mustChangePassword: !!mustChangePassword,
         }))
+        await registerLoginDevice(username)
         window.location.replace('index.html#/')
       }
 
@@ -285,7 +345,7 @@
             body: { nickname, salt, password_hash, must_change_password: false },
             prefer: 'return=minimal',
           })
-          loginSuccess(pendingUsername, nickname, false)
+          await loginSuccess(pendingUsername, nickname, false)
         } catch (err) {
           showError('设置失败：' + (err instanceof Error ? err.message : '网络错误') + '。若该兑换码已被设置密码，请返回登录。')
         }
@@ -309,11 +369,16 @@
             typeof row.must_change_password === 'boolean'
               ? row.must_change_password
               : row.salt === PRESET_SALT
-          loginSuccess(pendingUsername, row.nickname || '', mustChange)
+          await loginSuccess(pendingUsername, row.nickname || '', mustChange)
         } catch (err) {
           showError(err instanceof Error ? err.message : '登录失败，请重试')
         }
       })
+
+      /* 从主应用被“移除设备”踢回来时，给出提示 */
+      if (new URLSearchParams(location.search).get('removed') === '1') {
+        showError('这台设备已被移除登录状态，请重新登录。')
+      }
     </script>
   </body>
 </html>
